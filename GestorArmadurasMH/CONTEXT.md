@@ -84,6 +84,8 @@ No se considera cerrado el alcance inicial del proyecto.
 
 Las decisiones sobre interfaz, arquitectura, tecnologías, fuentes de datos y funcionalidades específicas podrán modificarse durante su desarrollo.
 
+El proyecto ha sido dividido en 9 fases distintas. Para saber que fases se han completado y cuáles están pendientes, se puede consultar el archivo de seguimiento de fases: FASES_DESARROLLO.md.
+
 5. Contexto tecnológico
 
 El proyecto pertenece al ámbito académico del CFGS de Desarrollo de Aplicaciones Multiplataforma.
