@@ -1,5 +1,6 @@
 package com.gestorarmadurasmh.dao.interfaces;
 
+import com.gestorarmadurasmh.dao.projection.ArmorPieceSummaryProjection;
 import com.gestorarmadurasmh.domain.enums.Language;
 import com.gestorarmadurasmh.domain.model.ArmorPiece;
 
@@ -13,4 +14,8 @@ public interface ArmorPieceDao {
     List<ArmorPiece> findAll(Language language);
 
     List<ArmorPiece> findByArmorSetId(int armorSetId, Language language);
+
+    List<ArmorPieceSummaryProjection> findSummariesByArmorSetId(int armorSetId, Language language);
+
+    List<ArmorPieceSummaryProjection> findSummariesBySkillId(int skillId, Language language);
 }

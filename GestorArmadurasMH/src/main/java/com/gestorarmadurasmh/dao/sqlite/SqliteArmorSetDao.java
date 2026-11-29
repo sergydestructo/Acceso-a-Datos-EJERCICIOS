@@ -4,6 +4,7 @@ import com.gestorarmadurasmh.config.DatabaseConnectionProvider;
 import com.gestorarmadurasmh.dao.exception.DaoException;
 import com.gestorarmadurasmh.dao.interfaces.ArmorPieceDao;
 import com.gestorarmadurasmh.dao.interfaces.ArmorSetDao;
+import com.gestorarmadurasmh.dao.projection.ArmorSetSummaryProjection;
 import com.gestorarmadurasmh.domain.enums.BonusKind;
 import com.gestorarmadurasmh.domain.enums.Language;
 import com.gestorarmadurasmh.domain.enums.SkillKind;
@@ -34,6 +35,15 @@ public class SqliteArmorSetDao implements ArmorSetDao {
             FROM armor_set s
             JOIN armor_set_i18n si ON si.armor_set_id = s.id
             WHERE si.lang = ?
+            ORDER BY si.name
+            """;
+
+    private static final String SELECT_ALL_SET_SUMMARIES = """
+            SELECT s.id, si.name, COUNT(ap.id) AS piece_count
+            FROM armor_set s
+            JOIN armor_set_i18n si ON si.armor_set_id = s.id AND si.lang = ?
+            LEFT JOIN armor_piece ap ON ap.armor_set_id = s.id
+            GROUP BY s.id, si.name
             ORDER BY si.name
             """;
 
@@ -89,6 +99,27 @@ public class SqliteArmorSetDao implements ArmorSetDao {
             return sets;
         } catch (SQLException e) {
             throw new DaoException("Error al consultar los conjuntos de armadura", e);
+        }
+    }
+
+    @Override
+    public List<ArmorSetSummaryProjection> findAllSummaries(Language language) {
+        List<ArmorSetSummaryProjection> summaries = new ArrayList<>();
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SELECT_ALL_SET_SUMMARIES)) {
+            statement.setString(1, language.getCode());
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    summaries.add(new ArmorSetSummaryProjection(
+                            resultSet.getInt("id"),
+                            resultSet.getString("name"),
+                            resultSet.getInt("piece_count")
+                    ));
+                }
+            }
+            return summaries;
+        } catch (SQLException e) {
+            throw new DaoException("Error al consultar los resúmenes de conjuntos de armadura", e);
         }
     }
 

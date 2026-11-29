@@ -65,17 +65,20 @@
 ## Fases pendientes
 
 ### Fase 6 - Casos de uso y servicios
-- **Estado**: Pendiente
-- **Implementación pendiente**:
-  - Capa de servicio/casos de uso entre UI y DAOs (evitar lógica en Swing).
-  - Consultas orientadas a UI: listado de sets, detalle de set, detalle de pieza con materiales, búsqueda por skill/material, listado de charms.
-  - Gestión de idioma activo y resolución de textos localizados.
-  - Soporte para disparar sincronización explícita desde la aplicación.
-- **Decisiones de diseño pendientes**:
-  - Definir interfaz de servicios y DTOs/vistas de UI (no exponer entidades JDBC/raw directamente si complica la vista).
-  - Estrategia de carga: entidades completas vs consultas ligeras para listados.
-  - Caché en memoria o consultas directas a SQLite en cada vista.
-  - Formato de errores hacia UI (mensajes de usuario vs detalles técnicos).
+- **Estado**: Completada
+- **Proceso**:
+  - Creación de capa `service` con contratos por capacidad: `ArmorCatalogService`, `CharmCatalogService`, `ReferenceDataService`, `SyncService` y `LanguageContext`.
+  - Implementaciones `Default*Service` con mapeo a DTOs de servicio y captura de `DaoException`/`SyncException` como `ServiceException` (mensaje apto para UI + causa técnica).
+  - DTOs Java 21 `record` en `service.dto`: resúmenes, detalles, vistas de skills/materiales/bonificaciones y `SyncResult` desacoplado de `sync.SyncReport`.
+  - `LanguageContext`/`DefaultLanguageContext` para idioma activo (`es/en`), usado por los servicios en consultas.
+  - Añadidas proyecciones ligeras en `dao.projection` y métodos DAO específicos para evitar grafos completos en listados: resúmenes de sets, resúmenes de piezas por set/skill, resúmenes de charms y búsqueda de charms por skill, opciones de skill.
+  - `SyncService` ejecuta sincronización vía `SyncCoordinatorFactory` y devuelve `SyncResult`; la ejecución en background queda para la UI (Fase 7).
+- **Decisiones adoptadas**:
+  - DTOs híbridos: resúmenes ligeros para listados/búsquedas y DTOs de detalle por caso de uso; dominio no expuesto a UI.
+  - Carga directa a SQLite por consulta, sin caché en memoria; datos cambian solo en sync explícita.
+  - Servicios por capacidad, no espejo de DAO.
+  - Búsqueda por habilidad soportada en piezas y charms; no hay búsqueda por material (los materiales se muestran en detalle).
+  - `CharmSummary.displayName` usa el rango con mayor `level`, desempate `id DESC`.
 
 ### Fase 7 - Interfaz Swing
 - **Estado**: Pendiente

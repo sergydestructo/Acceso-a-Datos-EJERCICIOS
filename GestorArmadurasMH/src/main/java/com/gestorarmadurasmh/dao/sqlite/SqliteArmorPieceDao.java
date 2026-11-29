@@ -3,6 +3,7 @@ package com.gestorarmadurasmh.dao.sqlite;
 import com.gestorarmadurasmh.config.DatabaseConnectionProvider;
 import com.gestorarmadurasmh.dao.exception.DaoException;
 import com.gestorarmadurasmh.dao.interfaces.ArmorPieceDao;
+import com.gestorarmadurasmh.dao.projection.ArmorPieceSummaryProjection;
 import com.gestorarmadurasmh.domain.enums.ArmorKind;
 import com.gestorarmadurasmh.domain.enums.Language;
 import com.gestorarmadurasmh.domain.enums.Rank;
@@ -78,6 +79,24 @@ public class SqliteArmorPieceDao implements ArmorPieceDao {
             ORDER BY ii.name
             """;
 
+    private static final String SELECT_PIECE_SUMMARIES_BY_SET = """
+            SELECT ap.id, ap.armor_set_id, api.name, ap.kind, ap.rank, ap.rarity
+            FROM armor_piece ap
+            JOIN armor_piece_i18n api ON api.armor_piece_id = ap.id
+            WHERE ap.armor_set_id = ? AND api.lang = ?
+            ORDER BY ap.kind, api.name
+            """;
+
+    private static final String SELECT_PIECE_SUMMARIES_BY_SKILL = """
+            SELECT DISTINCT ap.id, ap.armor_set_id, api.name, ap.kind, ap.rank, ap.rarity
+            FROM armor_piece ap
+            JOIN armor_piece_i18n api ON api.armor_piece_id = ap.id
+            JOIN armor_piece_skill aps ON aps.armor_piece_id = ap.id
+            JOIN skill_rank sr ON sr.id = aps.skill_rank_id
+            WHERE sr.skill_id = ? AND api.lang = ?
+            ORDER BY api.name
+            """;
+
     private final DatabaseConnectionProvider connectionProvider;
 
     public SqliteArmorPieceDao(DatabaseConnectionProvider connectionProvider) {
@@ -114,6 +133,22 @@ public class SqliteArmorPieceDao implements ArmorPieceDao {
         }, language, "Error al consultar las piezas del conjunto con id " + armorSetId);
     }
 
+    @Override
+    public List<ArmorPieceSummaryProjection> findSummariesByArmorSetId(int armorSetId, Language language) {
+        return findPieceSummaries(SELECT_PIECE_SUMMARIES_BY_SET, statement -> {
+            statement.setInt(1, armorSetId);
+            statement.setString(2, language.getCode());
+        }, "Error al consultar los resúmenes de piezas del conjunto con id " + armorSetId);
+    }
+
+    @Override
+    public List<ArmorPieceSummaryProjection> findSummariesBySkillId(int skillId, Language language) {
+        return findPieceSummaries(SELECT_PIECE_SUMMARIES_BY_SKILL, statement -> {
+            statement.setInt(1, skillId);
+            statement.setString(2, language.getCode());
+        }, "Error al consultar piezas por habilidad con id " + skillId);
+    }
+
     private List<ArmorPiece> findPieces(String sql, StatementConfigurer configurer, Language language, String errorMessage) {
         List<ArmorPiece> pieces = new ArrayList<>();
         try (Connection connection = connectionProvider.getConnection();
@@ -125,6 +160,29 @@ public class SqliteArmorPieceDao implements ArmorPieceDao {
                 }
             }
             return pieces;
+        } catch (SQLException e) {
+            throw new DaoException(errorMessage, e);
+        }
+    }
+
+    private List<ArmorPieceSummaryProjection> findPieceSummaries(String sql, StatementConfigurer configurer, String errorMessage) {
+        List<ArmorPieceSummaryProjection> summaries = new ArrayList<>();
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            configurer.configure(statement);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    summaries.add(new ArmorPieceSummaryProjection(
+                            resultSet.getInt("id"),
+                            getNullableInteger(resultSet, "armor_set_id"),
+                            resultSet.getString("name"),
+                            resultSet.getString("kind"),
+                            resultSet.getString("rank"),
+                            resultSet.getInt("rarity")
+                    ));
+                }
+            }
+            return summaries;
         } catch (SQLException e) {
             throw new DaoException(errorMessage, e);
         }

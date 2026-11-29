@@ -1,5 +1,6 @@
 package com.gestorarmadurasmh.dao.interfaces;
 
+import com.gestorarmadurasmh.dao.projection.NamedOptionProjection;
 import com.gestorarmadurasmh.domain.enums.Language;
 import com.gestorarmadurasmh.domain.model.Item;
 

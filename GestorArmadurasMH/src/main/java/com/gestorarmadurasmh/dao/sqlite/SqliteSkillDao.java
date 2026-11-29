@@ -3,6 +3,7 @@ package com.gestorarmadurasmh.dao.sqlite;
 import com.gestorarmadurasmh.config.DatabaseConnectionProvider;
 import com.gestorarmadurasmh.dao.exception.DaoException;
 import com.gestorarmadurasmh.dao.interfaces.SkillDao;
+import com.gestorarmadurasmh.dao.projection.NamedOptionProjection;
 import com.gestorarmadurasmh.domain.enums.Language;
 import com.gestorarmadurasmh.domain.enums.SkillKind;
 import com.gestorarmadurasmh.domain.model.Skill;
@@ -39,6 +40,14 @@ public class SqliteSkillDao implements SkillDao {
             JOIN skill_rank_i18n sri ON sri.skill_rank_id = sr.id
             WHERE sr.skill_id = ? AND sri.lang = ?
             ORDER BY sr.level, sr.id
+            """;
+
+    private static final String SELECT_ALL_SKILL_OPTIONS = """
+            SELECT s.id, si.name
+            FROM skill s
+            JOIN skill_i18n si ON si.skill_id = s.id
+            WHERE si.lang = ?
+            ORDER BY si.name
             """;
 
     private final DatabaseConnectionProvider connectionProvider;
@@ -78,6 +87,26 @@ public class SqliteSkillDao implements SkillDao {
             return skills;
         } catch (SQLException e) {
             throw new DaoException("Error al consultar las habilidades", e);
+        }
+    }
+
+    @Override
+    public List<NamedOptionProjection> findAllOptions(Language language) {
+        List<NamedOptionProjection> options = new ArrayList<>();
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SELECT_ALL_SKILL_OPTIONS)) {
+            statement.setString(1, language.getCode());
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    options.add(new NamedOptionProjection(
+                            resultSet.getInt("id"),
+                            resultSet.getString("name")
+                    ));
+                }
+            }
+            return options;
+        } catch (SQLException e) {
+            throw new DaoException("Error al consultar las opciones de habilidades", e);
         }
     }
 

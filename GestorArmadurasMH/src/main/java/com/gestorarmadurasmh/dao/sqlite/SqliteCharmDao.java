@@ -3,6 +3,7 @@ package com.gestorarmadurasmh.dao.sqlite;
 import com.gestorarmadurasmh.config.DatabaseConnectionProvider;
 import com.gestorarmadurasmh.dao.exception.DaoException;
 import com.gestorarmadurasmh.dao.interfaces.CharmDao;
+import com.gestorarmadurasmh.dao.projection.CharmSummaryProjection;
 import com.gestorarmadurasmh.domain.enums.Language;
 import com.gestorarmadurasmh.domain.model.Charm;
 import com.gestorarmadurasmh.domain.model.CharmRank;
@@ -59,6 +60,43 @@ public class SqliteCharmDao implements CharmDao {
             ORDER BY ii.name
             """;
 
+    private static final String SELECT_CHARM_SUMMARIES = """
+            SELECT c.id, c.randomized, COUNT(cr.id) AS rank_count, MAX(cr.rarity) AS max_rarity,
+                   (
+                       SELECT cri2.name
+                       FROM charm_rank cr2
+                       JOIN charm_rank_i18n cri2 ON cri2.charm_rank_id = cr2.id
+                       WHERE cr2.charm_id = c.id AND cri2.lang = ?
+                       ORDER BY cr2.level DESC, cr2.id DESC
+                       LIMIT 1
+                   ) AS display_name
+            FROM charm c
+            JOIN charm_rank cr ON cr.charm_id = c.id
+            JOIN charm_rank_i18n cri ON cri.charm_rank_id = cr.id AND cri.lang = ?
+            GROUP BY c.id, c.randomized
+            ORDER BY display_name
+            """;
+
+    private static final String SELECT_CHARM_SUMMARIES_BY_SKILL = """
+            SELECT c.id, c.randomized, COUNT(DISTINCT cr.id) AS rank_count, MAX(cr.rarity) AS max_rarity,
+                   (
+                       SELECT cri2.name
+                       FROM charm_rank cr2
+                       JOIN charm_rank_i18n cri2 ON cri2.charm_rank_id = cr2.id
+                       WHERE cr2.charm_id = c.id AND cri2.lang = ?
+                       ORDER BY cr2.level DESC, cr2.id DESC
+                       LIMIT 1
+                   ) AS display_name
+            FROM charm c
+            JOIN charm_rank cr ON cr.charm_id = c.id
+            JOIN charm_rank_skill crs ON crs.charm_rank_id = cr.id
+            JOIN skill_rank sr ON sr.id = crs.skill_rank_id
+            JOIN charm_rank_i18n cri ON cri.charm_rank_id = cr.id AND cri.lang = ?
+            WHERE sr.skill_id = ?
+            GROUP BY c.id, c.randomized
+            ORDER BY display_name
+            """;
+
     private final DatabaseConnectionProvider connectionProvider;
 
     public SqliteCharmDao(DatabaseConnectionProvider connectionProvider) {
@@ -93,6 +131,43 @@ public class SqliteCharmDao implements CharmDao {
             return charms;
         } catch (SQLException e) {
             throw new DaoException("Error al consultar los amuletos", e);
+        }
+    }
+
+    @Override
+    public List<CharmSummaryProjection> findAllSummaries(Language language) {
+        List<CharmSummaryProjection> summaries = new ArrayList<>();
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SELECT_CHARM_SUMMARIES)) {
+            statement.setString(1, language.getCode());
+            statement.setString(2, language.getCode());
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    summaries.add(mapCharmSummary(resultSet));
+                }
+            }
+            return summaries;
+        } catch (SQLException e) {
+            throw new DaoException("Error al consultar los resúmenes de amuletos", e);
+        }
+    }
+
+    @Override
+    public List<CharmSummaryProjection> findSummariesBySkillId(int skillId, Language language) {
+        List<CharmSummaryProjection> summaries = new ArrayList<>();
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SELECT_CHARM_SUMMARIES_BY_SKILL)) {
+            statement.setString(1, language.getCode());
+            statement.setString(2, language.getCode());
+            statement.setInt(3, skillId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    summaries.add(mapCharmSummary(resultSet));
+                }
+            }
+            return summaries;
+        } catch (SQLException e) {
+            throw new DaoException("Error al consultar amuletos por habilidad con id " + skillId, e);
         }
     }
 
@@ -178,6 +253,16 @@ public class SqliteCharmDao implements CharmDao {
             }
         }
         return materials;
+    }
+
+    private CharmSummaryProjection mapCharmSummary(ResultSet resultSet) throws SQLException {
+        return new CharmSummaryProjection(
+                resultSet.getInt("id"),
+                resultSet.getString("display_name"),
+                resultSet.getInt("rank_count"),
+                resultSet.getInt("max_rarity"),
+                resultSet.getInt("randomized") == 1
+        );
     }
 
     private Integer getNullableInteger(ResultSet resultSet, String column) throws SQLException {
