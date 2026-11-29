@@ -1,17 +1,23 @@
 package com.gestorarmadurasmh.sync;
 
 import com.gestorarmadurasmh.domain.enums.Language;
+import com.gestorarmadurasmh.sync.model.ArmorPieceWrite;
+import com.gestorarmadurasmh.sync.model.ArmorSetWrite;
+import com.gestorarmadurasmh.sync.model.BonusWrite;
+import com.gestorarmadurasmh.sync.model.CharmWrite;
+import com.gestorarmadurasmh.sync.model.ItemWrite;
+import com.gestorarmadurasmh.sync.model.SkillWrite;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Contrato de acceso a datos para la trazabilidad de la sincronización.
+ * Contrato de acceso a datos para la sincronización.
  *
- * <p>El DAO de sincronización se encarga de {@code sync_metadata} y de delimitar
- * transacciones. No incluye aún las escrituras de entidades, que se añadirán en pasos
- * posteriores de la Fase 5.</p>
+ * <p>El DAO gestiona {@code sync_metadata}, delimita transacciones y escribe las
+ * entidades validadas por los importadores.</p>
  */
 public interface SyncDao {
 
@@ -63,6 +69,49 @@ public interface SyncDao {
      * @param work operación a ejecutar
      */
     void runInTransaction(Runnable work);
+
+    /**
+     * Escribe una habilidad, sus textos y sus rangos.
+     *
+     * @param skill habilidad validada
+     */
+    void writeSkill(SkillWrite skill);
+
+    /**
+     * Escribe un objeto y sus textos.
+     *
+     * @param item objeto validado
+     */
+    void writeItem(ItemWrite item);
+
+    /**
+     * Escribe un conjunto de armadura y sus textos.
+     *
+     * @param armorSet conjunto validado
+     */
+    void writeArmorSet(ArmorSetWrite armorSet);
+
+    /**
+     * Escribe una pieza y reemplaza sus relaciones.
+     *
+     * @param armorPiece pieza validada
+     */
+    void writeArmorPiece(ArmorPieceWrite armorPiece);
+
+    /**
+     * Escribe un amuleto, sus rangos y las relaciones de cada rango.
+     *
+     * @param charm amuleto validado
+     */
+    void writeCharm(CharmWrite charm);
+
+    /**
+     * Reemplaza las bonificaciones de un conjunto.
+     *
+     * @param armorSetId identificador del conjunto
+     * @param bonuses    bonificaciones validadas
+     */
+    void replaceBonuses(int armorSetId, List<BonusWrite> bonuses);
 
     /**
      * Indica si un paso ya se sincronizó con éxito en ambos idiomas para una versión.
