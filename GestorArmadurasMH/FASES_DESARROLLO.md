@@ -45,23 +45,24 @@
   - Uso de `PreparedStatement` y try-with-resources.
   - Verificación T4.5: `mvn clean compile` OK; smoke test temporal confirmó inicialización y creación de 20 tablas.
 
-## Fases pendientes
-
 ### Fase 5 - Sincronización API -> SQLite
-- **Estado**: Pendiente
-- **Implementación pendiente**:
-  - Crear DTOs Gson para endpoints: `/skills`, `/items`, `/armor/sets`, `/armor`, `/charms` (en `es` y `en`).
-  - Implementar cliente HTTP con `java.net.http.HttpClient` y paginación (`limit/offset`) donde aplique.
-  - Implementar importador/sincronizador idempotente y transaccional.
-  - Orden de importación por dependencias: skills/ranks -> items -> armor sets base -> armor pieces/slots/skills/materiales -> charms/ranks/skills/materiales -> bonus set/grupo.
-  - Upsert por `id` API; rellenar tablas canónicas e i18n; validar consistencia entre idiomas.
-  - Registrar estado en `sync_metadata` (inicio, fin, éxito/error, mensaje).
-- **Decisiones de diseño pendientes**:
-  - Estrategia de upsert concreta: `ON CONFLICT DO UPDATE` por entidad + borrar/reinsertar relaciones por agregado, o upsert granular por relación.
-  - Política ante datos eliminados en API: mantener, marcar obsoleto o eliminar en BD local.
-  - Alcance de sync: completa manual, por endpoint, o incremental si la API lo permite.
-  - Manejo de errores parciales: rollback total por idioma/endpoints o commit parcial con estado detallado.
-  - Validación de datos: qué hacer si faltan campos/localizaciones o hay inconsistencias entre `es` y `en`.
+- **Estado**: Completada
+- **Proceso**:
+  - Creación de DTOs Gson para `/skills`, `/items`, `/armor/sets`, `/armor`, `/charms` y `/version`, con paginación `limit/offset` en `MhApiClient`.
+  - Implementación de `SyncDao`/`SqliteSyncDao` para trazabilidad en `sync_metadata`, transacciones y escrituras canónicas/i18n.
+  - Implementación de modelos de escritura, `SyncValidator` y seis importadores: skills, items, armor sets base, armor pieces, charms y bonificaciones.
+  - Implementación de `SyncCoordinator`: orden por dependencias, detención ante el primer fallo, `sourceVersion` desde `/version` y estados `running`/`success`/`failed` por endpoint e idioma.
+  - Upsert por `id` de API con `ON CONFLICT DO UPDATE`; relaciones de slots, skills y materiales mediante borrado/reinserción por agregado.
+  - Verificación: `mvn clean compile` OK (71 fuentes); commits `4fd7a49`, `8a3325f` y `385949e`.
+- **Decisiones adoptadas**:
+  - La API no provoca borrados en la BD local; los elementos eliminados en la API se conservan.
+  - Sincronización completa manual, con omisión de pasos ya correctos para la misma versión y opción de forzar reimportación.
+  - Transacción por endpoint con ambas localizaciones; rollback total y registro de `failed` ante cualquier error.
+  - Idioma en la ruta (`/es`, `/en`) y validación de consistencia estructural entre localizaciones.
+  - Nombres obligatorios con fallback al inglés; descripciones no se importan.
+  - `skill_rank` se actualiza sin borrar por las FK restrictivas; `armor_set` base y bonificaciones se importan por separado, y las piezas se toman de `/armor`.
+
+## Fases pendientes
 
 ### Fase 6 - Casos de uso y servicios
 - **Estado**: Pendiente
