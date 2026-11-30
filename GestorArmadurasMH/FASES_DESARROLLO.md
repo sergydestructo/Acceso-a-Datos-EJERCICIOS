@@ -146,6 +146,16 @@
   - Estrategia para tests que dependen de la API externa: fixtures locales, mocks o smoke tests controlados.
   - Convención de logging y mensajes de error para depuración.
 
+### Empaquetado para ejecución sin IDE (pendiente)
+- **Estado**: Pendiente; pospuesto por decisión del usuario tras una consulta informativa.
+- **Motivo**: permitir comprobar la aplicación en un equipo sin IntelliJ ni Maven.
+- **Trabajo previsto**:
+  - Añadir `maven-shade-plugin` y `Main-Class` en `pom.xml` para generar un JAR con Gson y SQLite JDBC incluidos.
+  - Verificar `mvn package` y `java -jar target/GestorArmadurasMH-1.0-SNAPSHOT.jar` con Java 21.
+  - Recordar que `GestorArmadurasMH.sqlite` se resuelve respecto al directorio de ejecución: copiarlo junto al JAR o dejar que la aplicación ofrezca la sincronización inicial.
+- **Alternativa futura**: `jpackage`/`jlink` para obtener un ejecutable con el runtime embebido y no depender del JRE.
+- **Restricción**: cualquier cambio en `pom.xml` requiere aprobación explícita.
+
 ## Notas de control
 - No se realizan cambios de Git sin autorización explícita del usuario.
 - No se añaden dependencias sin justificación y aprobación.
