@@ -62,8 +62,6 @@
   - Nombres obligatorios con fallback al inglés; descripciones no se importan.
   - `skill_rank` se actualiza sin borrar por las FK restrictivas; `armor_set` base y bonificaciones se importan por separado, y las piezas se toman de `/armor`.
 
-## Fases pendientes
-
 ### Fase 6 - Casos de uso y servicios
 - **Estado**: Completada
 - **Proceso**:
@@ -81,18 +79,47 @@
   - `CharmSummary.displayName` usa el rango con mayor `level`, desempate `id DESC`.
 
 ### Fase 7 - Interfaz Swing
-- **Estado**: Pendiente
-- **Implementación pendiente**:
-  - Ventana principal y navegación por secciones (Sets, Piezas, Charms, Skills, Materiales/Sync).
-  - Selector de idioma `es/en`.
-  - Vistas de detalle: pieza con defensa, resistencias, slots, skills y materiales; set con bonus y piezas.
-  - Filtros/búsqueda y manejo de estados vacíos/cargando/error.
-  - Acción explícita de inicializar BD y sincronizar datos.
-- **Decisiones de diseño pendientes**:
-  - Estructura UI: MVC simple, MVP, o separación por panels/controladores.
-  - Componentes Swing a usar (`JTable`, `JList`, `CardLayout`, etc.) según complejidad.
-  - UX para sincronización (progreso, bloqueo, hilo en background con `SwingWorker`).
-  - Empaquetado/ejecución: run desde IDE, Maven exec/plugin, o JAR ejecutable.
+- **Estado**: Completada
+- **Proceso**:
+  - `Main`/`AppBootstrap`: composition root que inicializa SQLite y conecta DAOs, servicios y `LanguageContext`.
+  - `MainFrame` con `JTabbedPane`: Conjuntos, Piezas, Amuletos y Sincronización; selector es/en y barra de estado.
+  - MVP ligero: los paneles implementan contratos de vista (`ArmorSetView`, `ArmorPieceView`, `CharmView`, `SyncView`) y los presenters ejecutan los casos de uso.
+  - `TableModel` tipados para los listados; paneles de detalle con defensa, resistencias, ranuras, habilidades, materiales, bonificaciones y rangos de amuleto.
+  - Búsqueda por habilidad en piezas y amuletos; seleccionar una pieza desde el detalle de un conjunto abre su ficha en la pestaña Piezas.
+  - `SyncPanel` con `SwingWorker`, barra indeterminada, bloqueo de reentradas e informe final de `SyncResult`.
+  - Sin dependencias nuevas: solo Swing del JDK; ejecución desde IDE.
+- **Decisiones adoptadas**:
+  - Consultas síncronas en el EDT para los listados locales; la única operación larga en segundo plano es la sincronización.
+  - No se añadió `listArmorPieces()`: las piezas se consultan por habilidad o desde el detalle del conjunto.
+  - Etiquetas de interfaz en español; el selector de idioma cambia los datos localizados de los DTOs.
+  - Empaquetado ejecutable pospuesto: requeriría modificar `pom.xml` con aprobación explícita.
+
+## Correcciones tras pruebas manuales
+
+- **Origen**: ejecución y prueba real de la aplicación desde IntelliJ realizada por una persona (el usuario), no por el agente. El agente solo analizó los síntomas y aplicó los cambios autorizados.
+- **Estado**: Aplicadas y verificadas con `mvn clean compile` y con la prueba funcional del usuario.
+
+### Corrección 1 - Proyecto no importado como Maven en IntelliJ
+- **Síntoma detectado por el humano**: errores de paquetes y símbolos no encontrados al ejecutar desde el IDE.
+- **Causa**: IntelliJ tenía abierta la carpeta sin importar `pom.xml`, por lo que `src/main/java` no era *Sources Root* y faltaban Gson y SQLite JDBC en el classpath.
+- **Acción**: recargar el proyecto Maven desde `pom.xml` y reconstruir. No hizo falta modificar código ni dependencias.
+
+### Corrección 2 - Datos no visibles tras la primera sincronización
+- **Síntoma detectado por el humano**: después de sincronizar manualmente, los listados seguían vacíos hasta cambiar de idioma o reiniciar la aplicación.
+- **Causa**: `MainFrame` recargaba solo la pestaña activa y lo hacía antes de sincronizar; `SyncPresenter` no notificaba el fin de la sincronización a los catálogos.
+- **Acción**: añadir `reloadCatalogs()` para Sets, Piezas y Amuletos; invocarlo al arrancar, al cambiar idioma y mediante un callback al completar una sincronización correcta.
+
+### Corrección 3 - Sincronización inicial no automática
+- **Síntoma detectado por el humano**: una instalación nueva no podía funcionar sin sincronizar manualmente primero.
+- **Decisión del humano**: preguntar al usuario en el arranque, en lugar de sincronizar siempre o nunca.
+- **Acción**: si `ReferenceDataService.listSkills()` está vacío, mostrar un diálogo; al aceptar, seleccionar la pestaña Sincronización y ejecutar `synchronize(false)`. Si se rechaza, se informa en la barra de estado cómo hacerlo después.
+
+### Corrección 4 - Imports en rojo tras la corrección del IDE
+- **Síntoma detectado por el humano**: IntelliJ seguía marcando imports de `MhApiClient` como inexistentes.
+- **Causa**: marcadores obsoletos del índice del IDE; `javac` y `mvn clean compile` los resolvían correctamente. La ruta correcta es `api/client/MhApiClient.java`, no `api/dto/MhApiClient.java`.
+- **Acción**: recargar/reconstruir el proyecto y, si persiste, invalidar cachés de IntelliJ. Sin cambios en el código.
+
+## Fases pendientes
 
 ### Fase 8 - Pruebas, calidad y documentación
 - **Estado**: Pendiente
