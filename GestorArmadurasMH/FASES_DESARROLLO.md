@@ -119,6 +119,17 @@
 - **Causa**: marcadores obsoletos del índice del IDE; `javac` y `mvn clean compile` los resolvían correctamente. La ruta correcta es `api/client/MhApiClient.java`, no `api/dto/MhApiClient.java`.
 - **Acción**: recargar/reconstruir el proyecto y, si persiste, invalidar cachés de IntelliJ. Sin cambios en el código.
 
+### Corrección 5 - Celdas editables en el detalle
+- **Síntoma detectado por el humano**: las tablas de detalle permitían escribir en sus celdas.
+- **Causa**: usaban `DefaultTableModel`, cuyo `isCellEditable` devuelve `true` por defecto; los listados ya usaban `AbstractTableModel`.
+- **Acción**: crear `ReadOnlyTableModel` y usarlo en bonificaciones, piezas, habilidades, materiales y rangos de amuleto.
+
+### Corrección 6 - Nombre vacío en habilidades que no son de set
+- **Síntoma detectado por el humano**: `arkvulcan mail a` tiene cuatro habilidades, dos de set y dos normales; estas últimas no mostraban nombre ni en español ni en inglés.
+- **Causa**: `SkillRankDto.name` solo existe en bonificaciones de set/grupo; el importador guarda `null` en `skill_rank_i18n` y las consultas seleccionaban únicamente ese campo.
+- **Acción**: aplicar `COALESCE(NULLIF(sri.name, ''), si.name)` con JOIN a `skill_i18n` en `SqliteArmorPieceDao`, `SqliteCharmDao` y `SqliteSkillDao`. Sin cambios de esquema ni resincronización.
+- **Resultado**: las habilidades normales muestran el nombre de la habilidad padre y las de set conservan el nombre de su rango.
+
 ## Fases pendientes
 
 ### Fase 8 - Pruebas, calidad y documentación

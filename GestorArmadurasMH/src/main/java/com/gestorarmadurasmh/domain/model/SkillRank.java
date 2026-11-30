@@ -35,6 +35,11 @@ public class SkillRank {
         return setPiecesRequired;
     }
 
+    /**
+     * Devuelve el nombre del rango o, si la API no lo define, el de la habilidad padre.
+     *
+     * @return nombre visible del rango
+     */
     public String getName() {
         return name;
     }

@@ -61,10 +61,12 @@ public class SqliteArmorPieceDao implements ArmorPieceDao {
             """;
 
     private static final String SELECT_PIECE_SKILLS = """
-            SELECT sr.id, sr.skill_id, sr.level, sr.set_pieces_required, sri.name, sri.description
+            SELECT sr.id, sr.skill_id, sr.level, sr.set_pieces_required,
+                   COALESCE(NULLIF(sri.name, ''), si.name) AS name, sri.description
             FROM armor_piece_skill aps
             JOIN skill_rank sr ON sr.id = aps.skill_rank_id
             JOIN skill_rank_i18n sri ON sri.skill_rank_id = sr.id
+            LEFT JOIN skill_i18n si ON si.skill_id = sr.skill_id AND si.lang = sri.lang
             WHERE aps.armor_piece_id = ? AND sri.lang = ?
             ORDER BY sr.skill_id, sr.level
             """;

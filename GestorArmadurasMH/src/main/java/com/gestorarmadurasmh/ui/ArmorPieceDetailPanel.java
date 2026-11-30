@@ -17,7 +17,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
-import javax.swing.table.DefaultTableModel;
 
 /**
  * Panel de detalle de una pieza de armadura.
@@ -31,9 +30,9 @@ public final class ArmorPieceDetailPanel extends JPanel {
     private final JLabel slotsLabel = new JLabel(" ");
     private final JLabel costLabel = new JLabel(" ");
     private final JTextArea descriptionArea = new JTextArea(3, 20);
-    private final DefaultTableModel skillsModel = new DefaultTableModel(
+    private final ReadOnlyTableModel skillsModel = new ReadOnlyTableModel(
             new String[]{"Habilidad", "Nivel", "Descripción", "Piezas req."}, 0);
-    private final DefaultTableModel materialsModel = new DefaultTableModel(
+    private final ReadOnlyTableModel materialsModel = new ReadOnlyTableModel(
             new String[]{"Material", "Cantidad", "Rareza"}, 0);
 
     /**

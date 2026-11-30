@@ -35,9 +35,11 @@ public class SqliteSkillDao implements SkillDao {
             """;
 
     private static final String SELECT_SKILL_RANKS = """
-            SELECT sr.id, sr.skill_id, sr.level, sr.set_pieces_required, sri.name, sri.description
+            SELECT sr.id, sr.skill_id, sr.level, sr.set_pieces_required,
+                   COALESCE(NULLIF(sri.name, ''), si.name) AS name, sri.description
             FROM skill_rank sr
             JOIN skill_rank_i18n sri ON sri.skill_rank_id = sr.id
+            LEFT JOIN skill_i18n si ON si.skill_id = sr.skill_id AND si.lang = sri.lang
             WHERE sr.skill_id = ? AND sri.lang = ?
             ORDER BY sr.level, sr.id
             """;

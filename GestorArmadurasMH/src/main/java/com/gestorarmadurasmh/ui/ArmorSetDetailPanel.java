@@ -12,7 +12,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
-import javax.swing.table.DefaultTableModel;
 
 /**
  * Panel de detalle de un conjunto de armadura.
@@ -20,9 +19,9 @@ import javax.swing.table.DefaultTableModel;
 public final class ArmorSetDetailPanel extends JPanel {
 
     private final JLabel nameLabel = new JLabel("Sin selección");
-    private final DefaultTableModel bonusesModel = new DefaultTableModel(
+    private final ReadOnlyTableModel bonusesModel = new ReadOnlyTableModel(
             new String[]{"Tipo", "Piezas", "Habilidad", "Nivel"}, 0);
-    private final DefaultTableModel piecesModel = new DefaultTableModel(
+    private final ReadOnlyTableModel piecesModel = new ReadOnlyTableModel(
             new String[]{"ID", "Nombre", "Tipo", "Rango", "Rareza"}, 0);
     private Consumer<Integer> pieceSelectionListener = id -> { };
 

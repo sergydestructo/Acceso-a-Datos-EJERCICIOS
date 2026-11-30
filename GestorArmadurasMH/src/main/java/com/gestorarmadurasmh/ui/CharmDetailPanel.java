@@ -14,7 +14,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
-import javax.swing.table.DefaultTableModel;
 
 /**
  * Panel de detalle de un amuleto y sus rangos.
@@ -24,11 +23,11 @@ public final class CharmDetailPanel extends JPanel {
     private final JLabel nameLabel = new JLabel("Sin selección");
     private final JLabel infoLabel = new JLabel(" ");
     private final JTable ranksTable;
-    private final DefaultTableModel ranksModel = new DefaultTableModel(
+    private final ReadOnlyTableModel ranksModel = new ReadOnlyTableModel(
             new String[]{"Nivel", "Nombre", "Rareza", "Fabricable", "Coste"}, 0);
-    private final DefaultTableModel skillsModel = new DefaultTableModel(
+    private final ReadOnlyTableModel skillsModel = new ReadOnlyTableModel(
             new String[]{"Habilidad", "Nivel", "Descripción"}, 0);
-    private final DefaultTableModel materialsModel = new DefaultTableModel(
+    private final ReadOnlyTableModel materialsModel = new ReadOnlyTableModel(
             new String[]{"Material", "Cantidad", "Rareza"}, 0);
     private List<CharmRankView> ranks = List.of();
 

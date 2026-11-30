@@ -42,10 +42,12 @@ public class SqliteCharmDao implements CharmDao {
             """;
 
     private static final String SELECT_CHARM_RANK_SKILLS = """
-            SELECT sr.id, sr.skill_id, sr.level, sr.set_pieces_required, sri.name, sri.description
+            SELECT sr.id, sr.skill_id, sr.level, sr.set_pieces_required,
+                   COALESCE(NULLIF(sri.name, ''), si.name) AS name, sri.description
             FROM charm_rank_skill crs
             JOIN skill_rank sr ON sr.id = crs.skill_rank_id
             JOIN skill_rank_i18n sri ON sri.skill_rank_id = sr.id
+            LEFT JOIN skill_i18n si ON si.skill_id = sr.skill_id AND si.lang = sri.lang
             WHERE crs.charm_rank_id = ? AND sri.lang = ?
             ORDER BY sr.skill_id, sr.level
             """;
