@@ -1,0 +1,7 @@
+[
+  {"id":1,"gameId":101,"name":"Attack Boost","kind":"armor","description":null,"ranks":[{"id":11,"skill":{"id":1},"level":1,"name":null,"description":"atk","setPiecesRequired":null}],"icon":null},
+  {"id":2,"gameId":102,"name":"Defense Boost","kind":"armor","description":null,"ranks":[{"id":12,"skill":{"id":2},"level":1,"name":null,"description":"def","setPiecesRequired":null}],"icon":null},
+  {"id":3,"gameId":103,"name":"Attack Boost","kind":"armor","description":null,"ranks":[{"id":13,"skill":{"id":3},"level":2,"name":null,"description":"atk","setPiecesRequired":null}],"icon":null},
+  {"id":4,"gameId":104,"name":"Speed Eating","kind":"armor","description":null,"ranks":[{"id":14,"skill":{"id":4},"level":1,"name":null,"description":"speed","setPiecesRequired":null}],"icon":null},
+  {"id":5,"gameId":105,"name":"Stun Resistance","kind":"armor","description":null,"ranks":[{"id":15,"skill":{"id":5},"level":1,"name":null,"description":"stun","setPiecesRequired":null}],"icon":null}
+]

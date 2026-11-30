@@ -94,6 +94,23 @@
   - Etiquetas de interfaz en español; el selector de idioma cambia los datos localizados de los DTOs.
   - Empaquetado ejecutable pospuesto: requeriría modificar `pom.xml` con aprobación explícita.
 
+### Fase 8 - Pruebas, calidad y documentación
+- **Estado**: Completada.
+- **Proceso**:
+  - Adición de `org.junit.jupiter:junit-jupiter:5.11.4` (scope `test`) y `maven-surefire-plugin:3.5.4` al `pom.xml`, con aprobación explícita del usuario.
+  - Creación de 7 clases de test y 4 fixtures JSON en `src/test`: validaciones puras, importadores, esquema/FK, DAOs SQLite, cliente HTTP y coordinador de sincronización.
+  - `SyncDao` falso para tests unitarios y de orquestación; `HttpServer` local para simular `/version`, paginación y errores HTTP sin depender de la API externa.
+  - Bases SQLite temporales con `@TempDir` en lugar de bases en memoria, para que todas las conexiones vean el mismo archivo.
+  - Verificación de casos críticos: 20 tablas, `PRAGMA foreign_keys`, inicialización idempotente, upsert, reemplazo de relaciones, rollback transaccional, i18n es/en, fallback del nombre de habilidad, paginación `limit/offset`, omisión por versión, `force` y parada en el primer fallo.
+- **Decisiones adoptadas**:
+  - Los tests no consultan la API real: los conteos API vs BD se contrastan con fixtures locales y el smoke contra la API queda como comprobación manual fuera de `mvn test`.
+  - No se han creado interfaces de producción adicionales: `MhApiClient` ya admite `HttpClient` inyectable y `SyncDao` ya es una interfaz.
+  - Convención de tests: `@DisplayName` en español, aserciones con mensaje descriptivo y sin impresiones por consola.
+  - No se fija cobertura mínima ni se añade plugin de cobertura; se priorizan los casos críticos anteriores sobre un porcentaje arbitrario.
+- **Verificación**: `mvn test` → BUILD SUCCESS; 32 tests ejecutados, 0 fallos, 0 errores, 0 omitidos.
+  - Actualización de `CONTEXT.md` con el estado y las decisiones técnicas estables (sección 10), previo acuerdo de la propuesta.
+- **Avisos no bloqueantes detectados**: compilación con JDK 25 usando `-source/-target 21` (Maven sugiere `--release 21`) y aviso de acceso nativo de SQLite JDBC (sugiere `--enable-native-access=ALL-UNNAMED`). No se han cambiado las opciones del build por requerir aprobación adicional.
+
 ## Correcciones tras pruebas manuales
 
 - **Origen**: ejecución y prueba real de la aplicación desde IntelliJ realizada por una persona (el usuario), no por el agente. El agente solo analizó los síntomas y aplicó los cambios autorizados.
@@ -132,19 +149,9 @@
 
 ## Fases pendientes
 
-### Fase 8 - Pruebas, calidad y documentación
-- **Estado**: Pendiente
-- **Implementación pendiente**:
-  - Pruebas de integración DAO con SQLite temporal.
-  - Pruebas de importación: conteos API vs BD y muestreo de relaciones.
-  - Validar constraints/FKs y comportamiento ante datos incompletos.
-  - Ejecutar comandos de verificación Maven disponibles (`test/verify`) y revisar warnings relevantes.
-  - Actualizar `GestorArmadurasMH/CONTEXT.md` con decisiones técnicas y estado real.
-- **Decisiones de diseño pendientes**:
-  - Framework de tests (JUnit 5 recomendado; requiere dependencia y aprobación).
-  - Cobertura mínima objetivo y casos críticos.
-  - Estrategia para tests que dependen de la API externa: fixtures locales, mocks o smoke tests controlados.
-  - Convención de logging y mensajes de error para depuración.
+### Decisiones de calidad aún no cerradas
+- Cobertura mínima objetivo (no se ha añadido plugin de cobertura).
+- Convención de logging y mensajes de error para depuración.
 
 ### Empaquetado para ejecución sin IDE (pendiente)
 - **Estado**: Pendiente; pospuesto por decisión del usuario tras una consulta informativa.

@@ -84,7 +84,7 @@ No se considera cerrado el alcance inicial del proyecto.
 
 Las decisiones sobre interfaz, arquitectura, tecnologías, fuentes de datos y funcionalidades específicas podrán modificarse durante su desarrollo.
 
-El proyecto ha sido dividido en 9 fases distintas. Para saber que fases se han completado y cuáles están pendientes, se puede consultar el archivo de seguimiento de fases: FASES_DESARROLLO.md.
+El proyecto se ha dividido en 8 fases de desarrollo, más un trabajo de empaquetado pendiente que podría formalizarse como una novena fase si se decide. Para saber qué fases se han completado y cuáles están pendientes, se puede consultar el archivo de seguimiento de fases: FASES_DESARROLLO.md.
 
 5. Contexto tecnológico
 
@@ -96,7 +96,7 @@ Java constituye el lenguaje de referencia dentro del contexto académico del rep
 
 Se podrán explorar diferentes mecanismos de persistencia, formatos de intercambio de información y herramientas de desarrollo siempre que aporten valor al aprendizaje.
 
-No se deben asumir versiones, frameworks, sistemas gestores de bases de datos ni dependencias hasta que hayan sido definidos explícitamente.
+No se deben asumir versiones, frameworks, sistemas gestores de bases de datos ni dependencias hasta que hayan sido definidos explícitamente. En la actualidad el stack definitivo es Java 21, Maven, SQLite, Gson 2.15.0, SQLite JDBC 3.54.1.0, JUnit 5.11.4 y Maven Surefire 3.5.4; las versiones vigentes están recogidas en `pom.xml` y su evolución en `FASES_DESARROLLO.md`. Cualquier cambio de dependencias o del build requiere aprobación previa.
 
 6. Fuentes de información y tratamiento de datos
 
@@ -155,6 +155,7 @@ Respetar las convenciones y la arquitectura que se hayan establecido.
 Señalar posibles problemas, limitaciones o alternativas cuando corresponda.
 No presentar como verificados datos del videojuego que no hayan sido contrastados.
 Diferenciar claramente entre requisitos confirmados, propuestas y decisiones pendientes.
+Pedir autorización explícita antes de ejecutar comandos de terminal o Git y antes de modificar `pom.xml`, el esquema de la base de datos o archivos de configuración.
 Enfoque educativo
 
 Las soluciones generadas mediante IA deben servir para aprender.
@@ -186,3 +187,14 @@ Comprender las tecnologías y decisiones utilizadas.
 Aprender a utilizar la IA de forma crítica y productiva durante el desarrollo.
 
 Este documento es una referencia viva del proyecto. Podrá modificarse y ampliarse conforme se definan nuevos requisitos, se tomen decisiones tecnológicas y evolucione la aplicación.
+
+10. Anexo: estado y decisiones técnicas
+
+Este apartado resume las decisiones estables del proyecto. El detalle cronológico y las verificaciones se mantienen en `FASES_DESARROLLO.md`.
+
+- **Estado**: fases 1 a 8 completadas en lo referido a implementación y pruebas; empaquetado ejecutable pendiente. La cobertura mínima y la convención de logging siguen sin cerrarse.
+- **Arquitectura**: capas `config`, `domain`, `dao`, `api`, `sync`, `service` y `ui`. Las interfaces DAO aíslan JDBC; la interfaz de usuario trabaja con casos de uso y DTOs `record`, sin exponer entidades de dominio ni conexiones directas.
+- **Persistencia**: SQLite con esquema canónico más tablas `*_i18n` para español e inglés, claves primarias basadas en el `id` de la API, foreign keys activadas, upserts por identificador y relaciones reemplazadas por agregado. `sync_metadata` registra versión, estado y mensaje por endpoint e idioma.
+- **Sincronización**: orden impuesto por dependencias, transacción por endpoint con ambas localizaciones, omisión de pasos ya actualizados para la misma versión, opción de forzar y parada ante el primer fallo. La API no provoca borrados en la base local.
+- **Pruebas**: JUnit 5 y Surefire, con bases temporales `@TempDir`, un `SyncDao` falso, servidor HTTP local y fixtures JSON. La suite no consulta la API real; las comprobaciones contra datos en vivo son manuales y ajenas a `mvn test`.
+- **Limitaciones actuales**: sin caché en memoria, sin búsqueda por material, sin empaquetado ejecutable y sin decoraciones. El diseño permite incorporarlas más adelante sin alterar los contratos de servicio.
